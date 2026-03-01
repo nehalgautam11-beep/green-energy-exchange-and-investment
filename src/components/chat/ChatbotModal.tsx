@@ -3,12 +3,14 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
 export function ChatbotModal() {
   const MAX_PROMPT_CHARS = 300;
   const COOLDOWN_MS = 1500;
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [lastSentAt, setLastSentAt] = useState(0);
@@ -41,7 +43,7 @@ export function ChatbotModal() {
     setLastSentAt(now);
     const userMsg = trimmed;
     setMessage("");
-    setMessages((m) => [...m, { role: "user", content: userMsg }].slice(-30));
+    setMessages((m) => [...m, { role: "user", content: userMsg } as ChatMessage].slice(-30));
     setLoading(true);
     try {
       const res = await fetch("/api/ai/chat", {
@@ -50,11 +52,11 @@ export function ChatbotModal() {
         body: JSON.stringify({ message: userMsg }),
       });
       const { reply } = await res.json();
-      setMessages((m) => [...m, { role: "assistant", content: reply }].slice(-30));
+      setMessages((m) => [...m, { role: "assistant", content: reply } as ChatMessage].slice(-30));
     } catch {
       setMessages((m) => [
         ...m,
-        { role: "assistant", content: "Sorry, I couldn't connect. Try again." },
+        { role: "assistant", content: "Sorry, I couldn't connect. Try again." } as ChatMessage,
       ].slice(-30));
     } finally {
       setLoading(false);
