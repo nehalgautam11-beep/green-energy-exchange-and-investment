@@ -1,26 +1,61 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f7fb;
+  --foreground: #161b22;
+  --panel: #ffffff;
+  --line: #e6e7eb;
+  --brand-green: #0f8d45;
+  --brand-green-dark: #0b6d35;
+  --brand-yellow: #ffc425;
+  --brand-yellow-soft: #fff3ce;
+  --muted: #667085;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-manrope);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(circle at 7% -15%, rgba(255, 196, 37, 0.22), transparent 34%),
+    radial-gradient(circle at 100% 0%, rgba(15, 141, 69, 0.14), transparent 42%),
+    linear-gradient(120deg, #f9fafb 0%, #f6f7fb 45%, #f8f9fb 100%);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-manrope), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5 {
+  font-family: var(--font-space-grotesk), var(--font-manrope), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+}
+
+.brand-gradient {
+  background: linear-gradient(120deg, var(--brand-green) 0%, #13a151 55%, #0f8d45 100%);
+}
+
+.brand-chip {
+  background: linear-gradient(90deg, #fff8dc, #fff0bf);
+  border: 1px solid #ffe18a;
+  color: #8a5a00;
+}
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  z-index: 0;
 }

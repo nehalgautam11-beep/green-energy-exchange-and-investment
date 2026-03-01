@@ -1,0 +1,21 @@
+{
+  "name": "Green Energy Exchange",
+  "short_name": "GreenEx",
+  "description": "P2P Renewable Energy Marketplace",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0fdf4",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/next.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/globe.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

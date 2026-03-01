@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Green Energy Exchange
 
-## Getting Started
+Localized P2P Renewable Energy Marketplace – hackathon-ready SaaS with multi-role dashboards, Web3, AI, and real flows.
 
-First, run the development server:
+## Tech Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS 4, Zustand, Framer Motion, Recharts, Leaflet
+- **Backend:** Supabase (PostgreSQL, Auth, Realtime)
+- **AI:** OpenAI GPT-4o-mini
+- **Web3:** Wagmi 2 + Viem, Polygon Amoy testnet
+- **Deploy:** Vercel + Supabase
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Clone & install**
+   ```bash
+   cd green-energy-exchange
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Environment variables**
+   ```bash
+   cp .env.local.example .env.local
+   ```
+   Edit `.env.local`:
+   - `NEXT_PUBLIC_SUPABASE_URL` – from [Supabase Dashboard](https://supabase.com/dashboard) → Project Settings → API
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` – same place
+   - `OPENAI_API_KEY` – from [OpenAI](https://platform.openai.com/api-keys)
 
-## Learn More
+3. **Supabase schema**
+   Run `supabase/migrations/001_initial_schema.sql` in the Supabase SQL Editor.
 
-To learn more about Next.js, take a look at the following resources:
+4. **Run dev server**
+   ```bash
+   npm run dev
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5. **Demo without Supabase**
+   The app runs with mock data if env vars are missing. Auth and real DB features require Supabase.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## User Roles
 
-## Deploy on Vercel
+- **Producer** – List solar/biogas/wind, AI pricing, buyers map, carbon credits
+- **Consumer** – Search energy, one-click buy, subscriptions, live tracking
+- **Investor** – ROI dashboard, Energy NFTs, dividends, risk score
+- **Admin** – Compliance, fraud alerts, MNRE checker, analytics
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## API Routes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | `/api/energy/list` | Create energy listing |
+| GET | `/api/energy/nearby?lat=&lng=&radius=` | Nearby listings |
+| POST | `/api/trade/buy` | Buy energy (trade) |
+| GET | `/api/governance/stats` | Platform stats |
+| POST | `/api/ai/chat` | AI chatbot |
+| GET | `/api/wallet/balance` | User wallet balance |
+
+## Pages
+
+- `/` – Landing
+- `/login`, `/signup` – Auth
+- `/consumer`, `/producer`, `/investor`, `/admin` – Role dashboards
+- `/wallet`, `/settings` – Shared
+- Producer: `/producer/list`, `/producer/map`
+- Consumer: `/consumer/search`, `/consumer/subscriptions`, `/consumer/orders`
+- Investor: `/investor/projects`, `/investor/analytics`, `/investor/nfts`
+- Admin: `/admin/compliance`, `/admin/fraud`, `/admin/subsidy`, `/admin/analytics`
