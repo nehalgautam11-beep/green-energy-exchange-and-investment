@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 
 const pillars = [
@@ -18,9 +19,19 @@ export default function LandingPage() {
       </div>
 
       <nav className="relative mx-auto flex w-full max-w-6xl items-center justify-between rounded-2xl border border-yellow-200 bg-white/90 px-5 py-3 shadow-sm backdrop-blur">
-        <div>
+        <div className="flex items-center gap-3">
+          <Image
+            src="/logo.png"
+            alt="Green Energy Exchange logo"
+            width={46}
+            height={46}
+            className="rounded-md border border-amber-200 bg-white object-contain p-1"
+            priority
+          />
+          <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Green Energy Exchange</p>
           <p className="text-lg font-bold text-slate-900">Industrial Energy Trading Cloud</p>
+          </div>
         </div>
         <div className="flex gap-3">
           <Link href="/login" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Log in</Link>

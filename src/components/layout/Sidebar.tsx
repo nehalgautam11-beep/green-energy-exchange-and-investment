@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/useAppStore";
@@ -45,8 +46,20 @@ export function Sidebar() {
     <aside className="fixed left-0 top-0 z-40 h-screen w-72 border-r border-amber-200 bg-white">
       <div className="flex h-full flex-col p-4">
         <Link href="/" className="mb-6 rounded-xl border border-amber-200 bg-gradient-to-r from-emerald-600 to-emerald-500 px-3 py-3 text-white shadow">
-          <p className="text-xs uppercase tracking-wide text-emerald-100">Green Energy Exchange</p>
-          <p className="text-lg font-bold">Operations Console</p>
+          <div className="flex items-center gap-3">
+            <Image
+              src="/logo.png"
+              alt="Green Energy Exchange logo"
+              width={42}
+              height={42}
+              className="rounded-md border border-emerald-300 bg-white object-contain p-1"
+              priority
+            />
+            <div>
+              <p className="text-xs uppercase tracking-wide text-emerald-100">Green Energy Exchange</p>
+              <p className="text-lg font-bold">Operations Console</p>
+            </div>
+          </div>
         </Link>
         <nav className="flex flex-1 flex-col gap-1">
           {nav.map((item) => {
