@@ -1,18 +1,27 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { mockStats } from "@/lib/mock-data";
 
 export default function CompliancePage() {
+  const [stats, setStats] = useState({ compliance_rate: 0, total_trades: 0, co2_saved: 0, subsidies_unlocked: 0 });
+
+  useEffect(() => {
+    fetch("/api/governance/stats", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setStats(d))
+      .catch(() => {});
+  }, []);
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-slate-900">Compliance Command Center</h1>
       <div className="grid gap-4 md:grid-cols-4">
         {[
-          { label: "Compliance Rate", value: `${mockStats.compliance_rate}%`, icon: "✅" },
-          { label: "Total Trades", value: mockStats.total_trades.toLocaleString(), icon: "📊" },
-          { label: "CO₂ Saved", value: `${(mockStats.co2_saved / 1e6).toFixed(1)}M tons`, icon: "🌱" },
-          { label: "Subsidies", value: `₹${(mockStats.subsidies_unlocked / 1e7).toFixed(0)}Cr`, icon: "💰" },
+          { label: "Compliance Rate", value: `${Number(stats.compliance_rate).toFixed(2)}%`, icon: "✅" },
+          { label: "Total Trades", value: Number(stats.total_trades).toLocaleString(), icon: "📊" },
+          { label: "CO₂ Saved", value: `${(Number(stats.co2_saved) / 1e6).toFixed(1)}M tons`, icon: "🌱" },
+          { label: "Subsidies", value: `₹${(Number(stats.subsidies_unlocked) / 1e7).toFixed(0)}Cr`, icon: "💰" },
         ].map((s) => (
           <motion.div
             key={s.label}

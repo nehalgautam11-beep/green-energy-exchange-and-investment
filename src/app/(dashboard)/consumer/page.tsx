@@ -1,9 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LineChart, Line } from "recharts";
-import { mockStats } from "@/lib/mock-data";
 
 const weekly = [
   { name: "Mon", kwh: 120 },
@@ -24,6 +24,14 @@ const costTrend = [
 ];
 
 export default function ConsumerDashboard() {
+  const [stats, setStats] = useState({ total_trades: 0, subsidies_unlocked: 0, compliance_rate: 0 });
+  useEffect(() => {
+    fetch("/api/governance/stats", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setStats(d))
+      .catch(() => {});
+  }, []);
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-slate-900">Consumer Operations</h1>
@@ -89,7 +97,7 @@ export default function ConsumerDashboard() {
       <div className="rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
         <h2 className="mb-2 font-semibold text-slate-900">Platform Throughput</h2>
         <p className="text-sm text-slate-600">
-          {mockStats.total_trades.toLocaleString()} trades processed • ₹{mockStats.subsidies_unlocked / 1e7}Cr subsidy unlocked • {mockStats.compliance_rate}% compliance.
+          {Number(stats.total_trades).toLocaleString()} trades processed • ₹{(Number(stats.subsidies_unlocked) / 1e7).toFixed(1)}Cr subsidy unlocked • {Number(stats.compliance_rate).toFixed(2)}% compliance.
         </p>
       </div>
     </div>

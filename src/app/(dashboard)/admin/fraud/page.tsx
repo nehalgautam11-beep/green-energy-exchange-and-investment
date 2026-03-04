@@ -2,15 +2,35 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-
-const initialAlerts = [
-  { id: "F1", user: "Farmer #231", issue: "Meter tampering", status: "SUSPENDED" },
-  { id: "F2", user: "Producer #89", issue: "Anomaly detected", status: "Under review" },
-];
+import { useEffect } from "react";
 
 export default function FraudPage() {
-  const [alerts, setAlerts] = useState(initialAlerts);
+  const [alerts, setAlerts] = useState<Array<{
+    id: string;
+    email?: string;
+    reason?: string;
+    status: string;
+    severity?: string;
+    category?: string;
+    created_at?: string;
+  }>>([]);
   const [status, setStatus] = useState("");
+
+  async function loadAlerts() {
+    try {
+      const r = await fetch("/api/admin/fraud/list", { cache: "no-store" });
+      const d = await r.json();
+      setAlerts(Array.isArray(d.alerts) ? d.alerts : []);
+    } catch {
+      setAlerts([]);
+    }
+  }
+
+  useEffect(() => {
+    void loadAlerts();
+    const id = setInterval(loadAlerts, 5000);
+    return () => clearInterval(id);
+  }, []);
 
   async function update(id: string, nextStatus: string) {
     setStatus("");
@@ -18,7 +38,13 @@ export default function FraudPage() {
       const res = await fetch("/api/admin/fraud/update", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status: nextStatus }),
+        body: JSON.stringify({
+          id,
+          status: nextStatus,
+          created_at: alerts.find((x) => x.id === id)?.created_at,
+          email: alerts.find((x) => x.id === id)?.email,
+          reason: alerts.find((x) => x.id === id)?.reason,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -27,6 +53,7 @@ export default function FraudPage() {
       }
       setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, status: nextStatus } : a)));
       setStatus(`Alert ${id} updated to ${nextStatus}`);
+      await loadAlerts();
     } catch {
       setStatus("Update failed");
     }
@@ -46,8 +73,9 @@ export default function FraudPage() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-slate-900">{a.user}</p>
-                <p className="text-sm text-slate-600">{a.issue}</p>
+                <p className="font-medium text-slate-900">{a.email || "Unknown user"}</p>
+                <p className="text-sm text-slate-600">{a.reason || "No reason"}</p>
+                <p className="text-xs text-slate-500">{a.category} • {a.severity}</p>
               </div>
               <span className="rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-800">{a.status}</span>
             </div>

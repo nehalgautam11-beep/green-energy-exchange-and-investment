@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useAppStore } from "@/stores/useAppStore";
 
 export default function AdminAccessPage() {
   const [password, setPassword] = useState("");
@@ -9,6 +10,7 @@ export default function AdminAccessPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const params = useSearchParams();
+  const setRole = useAppStore((s) => s.setRole);
 
   const next = params.get("next") || "/admin";
 
@@ -30,6 +32,7 @@ export default function AdminAccessPage() {
         return;
       }
 
+      setRole("admin");
       router.push(next);
       router.refresh();
     } catch {

@@ -10,7 +10,7 @@ export function ConnectWallet() {
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
 
-  const injected = connectors.find((c) => c.type === "injected");
+  const injected = connectors.find((c) => c.type === "injected") ?? connectors[0];
   const onAmoy = chainId === polygonAmoy.id;
 
   if (isConnected && address) {

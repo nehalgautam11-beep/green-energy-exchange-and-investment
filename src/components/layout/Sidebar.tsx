@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/stores/useAppStore";
 import type { UserRole } from "@/lib/types";
@@ -40,7 +41,31 @@ const roleNav: Record<UserRole, { href: string; label: string; icon: string }[]>
 export function Sidebar() {
   const pathname = usePathname();
   const role = useAppStore((s) => s.role);
-  const nav = roleNav[role] ?? roleNav.consumer;
+  const setRole = useAppStore((s) => s.setRole);
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
+  const routeRole: UserRole | null =
+    pathname.startsWith("/admin") ? "admin" :
+      pathname.startsWith("/producer") ? "producer" :
+        pathname.startsWith("/consumer") ? "consumer" :
+          pathname.startsWith("/investor") ? "investor" :
+            null;
+
+  useEffect(() => {
+    fetch("/api/admin/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setAdminUnlocked(Boolean(d?.unlocked)))
+      .catch(() => setAdminUnlocked(false));
+  }, [pathname]);
+
+  useEffect(() => {
+    if (role === "admin" && !adminUnlocked) setRole("consumer");
+  }, [role, adminUnlocked, setRole]);
+
+  const effectiveRole = routeRole ?? role;
+  const nav = effectiveRole === "admin" && !adminUnlocked ? roleNav.consumer : (roleNav[effectiveRole] ?? roleNav.consumer);
+  const matched = nav
+    .filter((item) => pathname === item.href || pathname.startsWith(item.href + "/"))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <aside className="fixed left-0 top-0 z-40 h-screen w-72 border-r border-amber-200 bg-white">
@@ -63,7 +88,7 @@ export function Sidebar() {
         </Link>
         <nav className="flex flex-1 flex-col gap-1">
           {nav.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(item.href + "/");
+            const active = matched === item.href;
             return (
               <Link key={item.href} href={item.href}>
                 <motion.span

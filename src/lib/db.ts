@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mongoFind, mongoFindOne, mongoInsertOne, mongoUpdateOne } from "@/lib/mongo";
-import type { EnergyListing, EnergyType, PlatformStats } from "@/lib/types";
+import type { EnergyListing, EnergyType, PlatformStats, TradeStatus, WorkspaceField } from "@/lib/types";
 
 export type DbProfile = {
   id: string;
@@ -10,6 +10,15 @@ export type DbProfile = {
   kwh_balance: number;
   rupees: number;
   carbon_credits: number;
+  mobile?: string | null;
+  whatsapp?: string | null;
+  upi_id?: string | null;
+  location?: string | null;
+  workspace_field?: WorkspaceField;
+  subsidy_status?: "none" | "requested" | "approved" | "rejected";
+  subsidy_amount?: number;
+  account_status?: "active" | "suspended";
+  email?: string | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -17,11 +26,20 @@ export type DbProfile = {
 export type DbTrade = {
   id: string;
   listing_id: string;
+  producer_id: string;
   buyer_id: string;
   kwh: number;
   price: number;
   tx_hash: string | null;
   subsidy_eligible: boolean;
+  status: TradeStatus;
+  completed_at: string | null;
+  completed_by: string | null;
+  settlement_ref: string | null;
+  payment_mode?: "wallet" | "self";
+  wallet_paid?: number;
+  cancelled_at?: string | null;
+  deleted_by_buyer?: boolean;
   created_at: string;
   buyer_wallet_address?: string | null;
 };
@@ -29,8 +47,11 @@ export type DbTrade = {
 export type DbSubscription = {
   id: string;
   consumer_id: string;
+  listing_id?: string | null;
   kwh_per_day: number;
+  term_days?: number;
   price: number;
+  total_amount?: number;
   status: "active" | "paused" | "cancelled";
   created_at: string;
 };
@@ -43,6 +64,8 @@ export type DbInvestment = {
   roi: number;
   gateway_ref: string;
   payment_method: string;
+  side?: "buy" | "sell";
+  units?: number;
   created_at: string;
 };
 
@@ -60,6 +83,10 @@ export async function ensureProfile(userId: string, email?: string) {
     { id: userId },
     {
       $set: {
+        updated_at: now,
+        ...(email ? { email } : {}),
+      },
+      $setOnInsert: {
         id: userId,
         wallet_address: null,
         role: "consumer",
@@ -67,10 +94,14 @@ export async function ensureProfile(userId: string, email?: string) {
         kwh_balance: 0,
         rupees: 0,
         carbon_credits: 0,
-        updated_at: now,
-        email: email ?? null,
-      },
-      $setOnInsert: {
+        mobile: null,
+        whatsapp: null,
+        upi_id: null,
+        location: null,
+        workspace_field: "other",
+        subsidy_status: "none",
+        subsidy_amount: 0,
+        account_status: "active",
         created_at: now,
       },
     },
@@ -126,7 +157,7 @@ export async function createEnergyListing(input: {
     evidence_image: input.evidence_image ?? null,
   };
 
-  await mongoInsertOne("energy_listings", doc);
+  await mongoInsertOne("energy_listings", doc as unknown as Record<string, unknown>);
   return doc;
 }
 
@@ -148,6 +179,22 @@ export async function findListingById(id: string) {
   return mongoFindOne<EnergyListing>("energy_listings", { id }, { _id: 0 });
 }
 
+export async function listListingsByIds(ids: string[]) {
+  if (ids.length === 0) return [];
+  return mongoFind<EnergyListing>("energy_listings", { id: { $in: ids } }, {
+    projection: { _id: 0 },
+    limit: ids.length,
+  });
+}
+
+export async function listListingsByProducer(producerId: string, limit = 500) {
+  return mongoFind<EnergyListing>("energy_listings", { producer_id: producerId }, {
+    projection: { _id: 0 },
+    sort: { created_at: -1 },
+    limit,
+  });
+}
+
 export async function updateListingById(id: string, patch: Record<string, unknown>) {
   return mongoUpdateOne("energy_listings", { id }, { $set: patch });
 }
@@ -161,6 +208,50 @@ export async function createTrade(input: Omit<DbTrade, "id" | "created_at">) {
 
   await mongoInsertOne("trades", trade);
   return trade;
+}
+
+export async function findTradesByProducer(producerId: string, statuses?: TradeStatus[], limit = 200) {
+  const filter: Record<string, unknown> = { producer_id: producerId };
+  if (statuses && statuses.length > 0) {
+    filter.status = { $in: statuses };
+  }
+  return mongoFind<DbTrade>("trades", filter, {
+    projection: { _id: 0 },
+    sort: { created_at: -1 },
+    limit,
+  });
+}
+
+export async function findTradeById(tradeId: string) {
+  return mongoFindOne<DbTrade>("trades", { id: tradeId }, { _id: 0 });
+}
+
+export async function markTradeCompleted(tradeId: string, completedBy: string, settlementRef?: string | null) {
+  const completedAt = new Date().toISOString();
+  await mongoUpdateOne(
+    "trades",
+    { id: tradeId, status: "pending" },
+    {
+      $set: {
+        status: "completed",
+        completed_at: completedAt,
+        completed_by: completedBy,
+        settlement_ref: settlementRef ?? `settle_${tradeId.slice(0, 8)}`,
+      },
+    }
+  );
+}
+
+export async function updateTradeById(tradeId: string, patch: Record<string, unknown>) {
+  await mongoUpdateOne("trades", { id: tradeId }, { $set: patch });
+}
+
+export async function listProfilesByIds(ids: string[]) {
+  if (ids.length === 0) return [];
+  return mongoFind<DbProfile>("profiles", { id: { $in: ids } }, {
+    projection: { _id: 0 },
+    limit: ids.length,
+  });
 }
 
 export async function getRecentListings(limit = 10) {
@@ -236,7 +327,7 @@ export async function listTradesForAdmin(limit = 1000) {
 }
 
 export async function listTradesByBuyer(buyerId: string, limit = 100) {
-  return mongoFind<DbTrade>("trades", { buyer_id: buyerId }, {
+  return mongoFind<DbTrade>("trades", { buyer_id: buyerId, deleted_by_buyer: { $ne: true } }, {
     projection: { _id: 0 },
     sort: { created_at: -1 },
     limit,
@@ -255,6 +346,15 @@ export async function createSubscription(input: Omit<DbSubscription, "id" | "cre
 
 export async function listSubscriptionsByConsumer(consumerId: string, limit = 50) {
   return mongoFind<DbSubscription>("subscriptions", { consumer_id: consumerId }, {
+    projection: { _id: 0 },
+    sort: { created_at: -1 },
+    limit,
+  });
+}
+
+export async function listSubscriptionsByListingIds(listingIds: string[], limit = 500) {
+  if (listingIds.length === 0) return [];
+  return mongoFind<DbSubscription>("subscriptions", { listing_id: { $in: listingIds } }, {
     projection: { _id: 0 },
     sort: { created_at: -1 },
     limit,
@@ -308,4 +408,62 @@ export async function updateFraudAlert(input: { id: string; status: string; note
     },
     { upsert: true }
   );
+}
+
+export async function createFraudAlert(input: {
+  user_id: string;
+  email?: string | null;
+  category: string;
+  severity: "low" | "medium" | "high";
+  reason: string;
+  context?: Record<string, unknown>;
+}) {
+  await mongoInsertOne("fraud_alerts", {
+    id: randomUUID(),
+    user_id: input.user_id,
+    email: input.email ?? null,
+    category: input.category,
+    severity: input.severity,
+    reason: input.reason,
+    context: input.context ?? {},
+    status: "UNDER_REVIEW",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+}
+
+export async function listFraudAlerts(limit = 500) {
+  return mongoFind<Record<string, unknown>>("fraud_alerts", {}, {
+    projection: { _id: 0 },
+    sort: { created_at: -1 },
+    limit,
+  });
+}
+
+export async function addWalletLedger(input: {
+  user_id: string;
+  type: "credit" | "debit";
+  amount: number;
+  category: string;
+  ref_id?: string;
+  note?: string;
+}) {
+  await mongoInsertOne("wallet_ledger", {
+    id: randomUUID(),
+    user_id: input.user_id,
+    type: input.type,
+    amount: Number(input.amount),
+    category: input.category,
+    ref_id: input.ref_id ?? null,
+    note: input.note ?? null,
+    created_at: new Date().toISOString(),
+  });
+}
+
+export async function listWalletLedger(userId: string, limit = 200) {
+  return mongoFind<Record<string, unknown>>("wallet_ledger", { user_id: userId }, {
+    projection: { _id: 0 },
+    sort: { created_at: -1 },
+    limit,
+  });
 }

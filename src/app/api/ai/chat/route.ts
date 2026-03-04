@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
-import OpenAI from "openai";
 import { getRecentListings } from "@/lib/db";
+import type { EnergyListing } from "@/lib/types";
 
-function getOpenAI() {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) return null;
-  return new OpenAI({ apiKey: key });
+function pickCheapest(listings: EnergyListing[]) {
+  if (!listings.length) return null;
+  return [...listings].sort((a, b) => (a.price / a.kwh) - (b.price / b.kwh))[0];
 }
 
-const SYSTEM_PROMPT = `You are an AI assistant for Green Energy Exchange, a P2P renewable energy marketplace in India.
-Users can be Producers (solar/biogas/wind), Consumers (factories/hospitals/homes), Investors, or Admins.
-Answer concisely about: cheapest energy, ROI, subsidies (MNRE), carbon credits, listings, and platform stats.
-Use ₹ for rupees, kWh for energy. Be helpful and specific. If you don't have live data, give realistic examples.`;
+function byType(listings: EnergyListing[], type: "solar" | "biogas" | "wind") {
+  const filtered = listings.filter((x) => x.type === type);
+  if (!filtered.length) return null;
+  return [...filtered].sort((a, b) => (a.price / a.kwh) - (b.price / b.kwh))[0];
+}
 
 export async function POST(request: Request) {
   try {
@@ -19,35 +19,51 @@ export async function POST(request: Request) {
     if (!message?.trim()) return NextResponse.json({ error: "Message required" }, { status: 400 });
 
     const listings = await getRecentListings(10);
+    const q = message.toLowerCase().trim();
 
-    const context = listings?.length
-      ? `Sample active listings: ${JSON.stringify(listings.map((x) => ({ type: x.type, kwh: x.kwh, price: x.price, lat: x.lat, lng: x.lng })) )}`
-      : "No active listings. Use example: Solar ₹5.2/kWh, Biogas ₹4.8/kWh, Wind ₹6.2/kWh.";
-
-    const openai = getOpenAI();
-    if (!openai) {
+    if (q.includes("help") || q === "menu") {
       return NextResponse.json({
-        reply: "AI chat is not configured. Add OPENAI_API_KEY to enable. Example: Cheapest biogas? Try ₹4.8/kWh from nearby producers.",
+        reply: "Commands: cheapest | solar | biogas | wind | subsidy | roi | carbon | wallet | map",
       });
     }
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        { role: "system", content: `${SYSTEM_PROMPT}\n\n${context}` },
-        { role: "user", content: message },
-      ],
-      max_tokens: 256,
+
+    if (q.includes("cheapest")) {
+      const best = pickCheapest(listings);
+      if (!best) return NextResponse.json({ reply: "No active listings found." });
+      return NextResponse.json({ reply: `Cheapest now: ${best.type} at ₹${(best.price / best.kwh).toFixed(2)}/kWh, ${best.kwh} kWh available.` });
+    }
+    if (q.includes("biogas")) {
+      const best = byType(listings, "biogas");
+      return NextResponse.json({ reply: best ? `Best biogas: ₹${(best.price / best.kwh).toFixed(2)}/kWh, ${best.kwh} kWh.` : "No biogas listings now." });
+    }
+    if (q.includes("solar")) {
+      const best = byType(listings, "solar");
+      return NextResponse.json({ reply: best ? `Best solar: ₹${(best.price / best.kwh).toFixed(2)}/kWh, ${best.kwh} kWh.` : "No solar listings now." });
+    }
+    if (q.includes("wind")) {
+      const best = byType(listings, "wind");
+      return NextResponse.json({ reply: best ? `Best wind: ₹${(best.price / best.kwh).toFixed(2)}/kWh, ${best.kwh} kWh.` : "No wind listings now." });
+    }
+    if (q.includes("subsidy")) {
+      return NextResponse.json({ reply: "Subsidy flow: Producer requests subsidy -> Admin approves -> Listing enabled." });
+    }
+    if (q.includes("roi")) {
+      return NextResponse.json({ reply: "ROI shown in Investor > Projects uses live synthetic market + ARIMA forecast." });
+    }
+    if (q.includes("carbon")) {
+      return NextResponse.json({ reply: "Carbon credits increase when trades are completed and energy is delivered." });
+    }
+    if (q.includes("wallet")) {
+      return NextResponse.json({ reply: "Wallet is virtual: Add funds -> Pay via wallet for buy/subscription/investment." });
+    }
+    if (q.includes("map") || q.includes("nearby")) {
+      return NextResponse.json({ reply: "Buyers Map scans your location and shows nearby buyer opportunities from orders/subscriptions." });
+    }
+
+    return NextResponse.json({
+      reply: "Unsupported command. Type 'help' to see allowed commands.",
     });
-
-    const reply = completion.choices[0]?.message?.content ?? "I couldn't generate a response.";
-    return NextResponse.json({ reply });
   } catch (e) {
-    const err = e as Error;
-    if (err.message?.includes("API key")) {
-      return NextResponse.json({
-        reply: "AI chat is not configured. Add OPENAI_API_KEY to enable. Example: Cheapest biogas? Try ₹4.8/kWh from nearby producers.",
-      });
-    }
-    return NextResponse.json({ reply: "Something went wrong. Try again." });
+    return NextResponse.json({ reply: e instanceof Error ? e.message : "Something went wrong. Try again." });
   }
 }

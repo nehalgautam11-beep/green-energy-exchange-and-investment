@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { buildWhatsappLink } from "@/lib/whatsapp";
 
 const generationData = [
   { hour: "06:00", kwh: 8 },
@@ -13,6 +15,62 @@ const generationData = [
 ];
 
 export default function ProducerDashboard() {
+  const [queue, setQueue] = useState<Array<{
+    id: string;
+    kwh: number;
+    price: number;
+    status: "pending" | "completed" | "cancelled";
+    created_at: string;
+    buyer?: {
+      email?: string | null;
+      whatsapp?: string | null;
+      location?: string | null;
+      workspace_field?: string | null;
+    };
+  }>>([]);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/trade/producer-queue", { cache: "no-store" });
+        const data = await res.json();
+        if (!active) return;
+        setQueue(Array.isArray(data.orders) ? data.orders : []);
+      } catch {
+        if (!active) return;
+      }
+    };
+    void load();
+    const id = setInterval(load, 6000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  async function completeOrder(tradeId: string) {
+    setLoadingId(tradeId);
+    try {
+      const res = await fetch("/api/trade/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ trade_id: tradeId }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        alert(data.error ?? "Failed to complete order");
+        return;
+      }
+      setQueue((prev) => prev.map((x) => (x.id === tradeId ? { ...x, status: "completed" } : x)));
+    } catch {
+      alert("Failed to complete order.");
+    } finally {
+      setLoadingId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-slate-900">Producer Control Center</h1>
@@ -66,18 +124,44 @@ export default function ProducerDashboard() {
         <div className="rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
           <h2 className="font-semibold text-slate-900">Dispatch Queue</h2>
           <div className="mt-3 space-y-3 text-sm">
-            <div className="rounded-lg border border-slate-200 p-3">
-              <p className="font-medium text-slate-800">Factory A17</p>
-              <p className="text-slate-500">210 kWh • ETA 14 mins</p>
-            </div>
-            <div className="rounded-lg border border-slate-200 p-3">
-              <p className="font-medium text-slate-800">Hospital C2</p>
-              <p className="text-slate-500">96 kWh • ETA 22 mins</p>
-            </div>
-            <div className="rounded-lg border border-slate-200 p-3">
-              <p className="font-medium text-slate-800">Retail Cluster B</p>
-              <p className="text-slate-500">143 kWh • ETA 31 mins</p>
-            </div>
+            {queue.slice(0, 5).map((q) => (
+              <div key={q.id} className="rounded-lg border border-slate-200 p-3">
+                <p className="font-medium text-slate-800">{q.buyer?.email ?? "Consumer"}</p>
+                <p className="text-slate-500">{q.kwh} kWh • ₹{q.price.toFixed(2)} • {q.buyer?.workspace_field ?? "standard"}</p>
+                <p className="text-xs text-slate-500">{q.buyer?.location ?? "Unknown location"}</p>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className={`text-xs font-medium ${q.status === "completed" ? "text-emerald-700" : "text-amber-700"}`}>
+                    {q.status.toUpperCase()}
+                  </span>
+                  <button
+                    disabled={q.status !== "pending" || loadingId === q.id}
+                    onClick={() => completeOrder(q.id)}
+                    className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    {loadingId === q.id ? "Completing..." : "Complete"}
+                  </button>
+                </div>
+                {q.buyer?.whatsapp && (
+                  (() => {
+                    const link = buildWhatsappLink(q.buyer?.whatsapp, `Your ${q.kwh} kWh order is being processed.`);
+                    if (!link) return <span className="mt-2 inline-block text-xs text-slate-400">Invalid WhatsApp</span>;
+                    return (
+                      <a
+                        href={link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-2 inline-block rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800"
+                      >
+                        Notify on WhatsApp
+                      </a>
+                    );
+                  })()
+                )}
+              </div>
+            ))}
+            {queue.length === 0 && (
+              <p className="rounded-lg border border-dashed border-slate-300 p-3 text-slate-500">No real pending orders yet.</p>
+            )}
           </div>
         </div>
       </div>

@@ -67,7 +67,7 @@ export function ChatbotModal() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-amber-500 text-2xl shadow-lg transition hover:bg-amber-600"
+        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full border-2 border-emerald-800 bg-gradient-to-br from-amber-400 to-yellow-500 text-2xl shadow-lg transition hover:scale-105"
         aria-label="Open AI Chatbot"
       >
         🤖
@@ -86,24 +86,23 @@ export function ChatbotModal() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="flex h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-yellow-200 bg-white shadow-xl"
+              className="flex h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-emerald-300 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950 text-emerald-50 shadow-xl"
             >
-              <div className="flex items-center justify-between border-b border-yellow-200 bg-yellow-50 px-4 py-3">
-                <span className="font-semibold text-slate-900">
-                  AI Assistant
+              <div className="flex items-center justify-between border-b border-emerald-700 bg-emerald-950/60 px-4 py-3">
+                <span className="font-semibold text-emerald-100">
+                  AI Mission Console
                 </span>
                 <button
                   onClick={() => setOpen(false)}
-                  className="rounded-lg p-2 text-slate-600 hover:bg-yellow-100"
+                  className="rounded-lg p-2 text-emerald-200 hover:bg-emerald-900"
                 >
                   ✕
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="flex-1 space-y-4 overflow-y-auto p-4">
                 {messages.length === 0 && (
-                  <p className="text-sm text-slate-600">
-                    Ask: &quot;Cheapest biogas?&quot; • &quot;ROI &gt;15%?&quot; •
-                    &quot;Subsidy eligible?&quot;
+                  <p className="rounded-lg border border-emerald-700 bg-emerald-950/40 p-3 text-xs text-emerald-200">
+                    Allowed commands only: <strong>help</strong>, <strong>cheapest</strong>, <strong>solar</strong>, <strong>biogas</strong>, <strong>wind</strong>, <strong>subsidy</strong>, <strong>roi</strong>, <strong>wallet</strong>, <strong>carbon</strong>, <strong>map</strong>.
                   </p>
                 )}
                 {messages.map((m, i) => (
@@ -111,21 +110,21 @@ export function ChatbotModal() {
                     key={i}
                     className={`rounded-lg px-3 py-2 ${
                       m.role === "user"
-                        ? "ml-8 bg-amber-100"
-                        : "mr-8 bg-slate-100"
+                        ? "ml-8 border border-amber-300 bg-amber-100 text-slate-900"
+                        : "mr-8 border border-emerald-700 bg-emerald-950/50 text-emerald-100"
                     }`}
                   >
                     <p className="text-sm">{m.content}</p>
                   </div>
                 ))}
                 {loading && (
-                  <div className="mr-8 rounded-lg bg-yellow-100 px-3 py-2">
-                    <p className="text-sm text-slate-700">Thinking...</p>
+                  <div className="mr-8 rounded-lg border border-emerald-700 bg-emerald-950/50 px-3 py-2">
+                    <p className="text-sm text-emerald-200">Computing response...</p>
                   </div>
                 )}
                 <div ref={bottomRef} />
               </div>
-              <div className="flex gap-2 border-t border-yellow-200 p-3">
+              <div className="flex gap-2 border-t border-emerald-800 p-3">
                 <input
                   value={message}
                   onChange={(e) => {
@@ -134,22 +133,22 @@ export function ChatbotModal() {
                   }}
                   onKeyDown={(e) => e.key === "Enter" && send()}
                   placeholder="Ask about energy, ROI, subsidies..."
-                  className="min-h-[48px] flex-1 rounded-lg border border-slate-300 bg-white px-4 text-sm"
+                  className="min-h-[48px] flex-1 rounded-lg border border-emerald-700 bg-slate-950 px-4 text-sm text-emerald-100"
                 />
                 <button
                   onClick={send}
                   disabled={loading || !message.trim()}
-                  className="min-h-[48px] rounded-lg bg-emerald-600 px-4 text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="min-h-[48px] rounded-lg bg-amber-500 px-4 font-semibold text-slate-900 hover:bg-amber-400 disabled:opacity-50"
                 >
                   Send
                 </button>
               </div>
               <div className="px-3 pb-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className={error ? "text-red-600" : "text-slate-600"}>
-                    {error || "No links/scripts. Keep prompts concise."}
+                  <span className={error ? "text-red-300" : "text-emerald-300"}>
+                    {error || "Rule-based output only. Unsupported inputs return fixed response."}
                   </span>
-                  <span className="text-slate-500">{message.length}/{MAX_PROMPT_CHARS}</span>
+                  <span className="text-emerald-400">{message.length}/{MAX_PROMPT_CHARS}</span>
                 </div>
               </div>
             </motion.div>

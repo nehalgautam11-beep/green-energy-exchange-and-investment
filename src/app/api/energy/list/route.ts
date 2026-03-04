@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { EnergyType } from "@/lib/types";
-import { createEnergyListing, ensureProfile, upsertProfile } from "@/lib/db";
+import { createEnergyListing, ensureProfile, getProfile, upsertProfile } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
 export async function POST(request: Request) {
@@ -29,6 +29,10 @@ export async function POST(request: Request) {
     }
 
     await ensureProfile(session.userId, session.email);
+    const profile = await getProfile(session.userId);
+    if (profile?.subsidy_status !== "approved") {
+      return NextResponse.json({ error: "Subsidy approval required before creating listings." }, { status: 403 });
+    }
     await upsertProfile(session.userId, {
       wallet_address: body.wallet_address ?? null,
       role: "producer",

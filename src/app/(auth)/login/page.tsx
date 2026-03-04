@@ -7,6 +7,11 @@ import { useRouter } from "next/navigation";
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [upiId, setUpiId] = useState("");
+  const [location, setLocation] = useState("");
+  const [workspaceField, setWorkspaceField] = useState("other");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -19,7 +24,15 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          mobile,
+          whatsapp,
+          upi_id: upiId,
+          location,
+          workspace_field: workspaceField,
+        }),
       });
 
       const data = await res.json();
@@ -76,6 +89,47 @@ export default function LoginPage() {
               className="w-full rounded-xl border border-slate-300 px-4 py-3"
               required
             />
+            <p className="text-xs font-medium text-slate-500">Optional profile sync on login</p>
+            <input
+              type="tel"
+              placeholder="Mobile number"
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-4 py-3"
+            />
+            <input
+              type="tel"
+              placeholder="WhatsApp number"
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-4 py-3"
+            />
+            <input
+              type="text"
+              placeholder="UPI ID (example@upi)"
+              value={upiId}
+              onChange={(e) => setUpiId(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-4 py-3"
+            />
+            <input
+              type="text"
+              placeholder="Location (City, State)"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-4 py-3"
+            />
+            <select
+              value={workspaceField}
+              onChange={(e) => setWorkspaceField(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-4 py-3"
+            >
+              <option value="hospital">Hospital</option>
+              <option value="school">School</option>
+              <option value="factory">Factory</option>
+              <option value="retail">Retail</option>
+              <option value="residential">Residential</option>
+              <option value="other">Other</option>
+            </select>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button
               type="submit"

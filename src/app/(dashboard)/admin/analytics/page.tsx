@@ -1,12 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LineChart, Line } from "recharts";
-import { mockStats } from "@/lib/mock-data";
-
 const data = [
-  { name: "Trades", value: mockStats.total_trades / 1000 },
-  { name: "CO₂ (M tons)", value: mockStats.co2_saved / 1e6 },
-  { name: "Subsidies (Cr)", value: mockStats.subsidies_unlocked / 1e7 },
+  { name: "Trades", value: 0 },
+  { name: "CO₂ (M tons)", value: 0 },
+  { name: "Subsidies (Cr)", value: 0 },
 ];
 
 const activity = [
@@ -18,16 +17,35 @@ const activity = [
 ];
 
 export default function AdminAnalyticsPage() {
+  const [stats, setStats] = useState({ total_trades: 0, co2_saved: 0, subsidies_unlocked: 0 });
+  const [fraudCount, setFraudCount] = useState(0);
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/governance/stats", { cache: "no-store" }).then((r) => r.json()),
+      fetch("/api/admin/fraud/list", { cache: "no-store" }).then((r) => r.json()),
+    ]).then(([s, f]) => {
+      setStats(s);
+      setFraudCount(Array.isArray(f.alerts) ? f.alerts.length : 0);
+    }).catch(() => {});
+  }, []);
+
+  const chartData = [
+    { name: "Trades", value: Number(stats.total_trades) / 1000 },
+    { name: "CO₂ (M tons)", value: Number(stats.co2_saved) / 1e6 },
+    { name: "Subsidies (Cr)", value: Number(stats.subsidies_unlocked) / 1e7 },
+  ];
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-slate-900">Platform Analytics</h1>
-      <p className="text-sm text-slate-600">124K trades • 8.2M tons CO₂ • Multirole system telemetry</p>
+      <p className="text-sm text-slate-600">{Number(stats.total_trades).toLocaleString()} trades • {(Number(stats.co2_saved) / 1e6).toFixed(1)}M tons CO₂ • live telemetry</p>
 
       <div className="grid gap-4 md:grid-cols-4">
         {[
           ["Realtime Transactions", "1,248/hr"],
-          ["Fraud Flag Rate", "0.7%"],
-          ["Subsidy Throughput", "₹3.4Cr/day"],
+          ["Fraud Alerts", String(fraudCount)],
+          ["Subsidy Throughput", `₹${(Number(stats.subsidies_unlocked) / 1e7).toFixed(1)}Cr`],
           ["System Uptime", "99.95%"],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-yellow-200 bg-white p-4 shadow-sm">
@@ -42,7 +60,7 @@ export default function AdminAnalyticsPage() {
           <h2 className="mb-4 font-semibold text-slate-900">Key Metrics</h2>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data}>
+              <BarChart data={chartData}>
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Bar dataKey="value" fill="#0f8d45" radius={[4, 4, 0, 0]} />

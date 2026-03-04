@@ -3,6 +3,8 @@ export type UserRole = "producer" | "consumer" | "investor" | "admin";
 export type EnergyType = "solar" | "biogas" | "wind";
 
 export type ListingStatus = "active" | "sold" | "cancelled" | "pending";
+export type TradeStatus = "pending" | "completed" | "cancelled";
+export type WorkspaceField = "hospital" | "school" | "factory" | "retail" | "residential" | "other";
 
 export interface User {
   id: string;
@@ -13,6 +15,11 @@ export interface User {
   rupees: number;
   carbon_credits: number;
   email?: string;
+  mobile?: string | null;
+  whatsapp?: string | null;
+  upi_id?: string | null;
+  location?: string | null;
+  workspace_field?: WorkspaceField;
 }
 
 export interface EnergyListing {
@@ -27,17 +34,32 @@ export interface EnergyListing {
   status: ListingStatus;
   created_at?: string;
   producer?: { id: string; wallet_address?: string };
+  dynamic_price_per_kwh?: number;
+  demand_index?: number;
+  priority_score?: number;
+  producer_contact?: {
+    mobile?: string | null;
+    whatsapp?: string | null;
+    upi_id?: string | null;
+    location?: string | null;
+  };
 }
 
 export interface Trade {
   id: string;
   listing_id: string;
+  producer_id?: string;
   buyer_id: string;
   kwh: number;
   price: number;
   tx_hash: string | null;
   subsidy_eligible: boolean;
   created_at?: string;
+  status?: TradeStatus;
+  completed_at?: string | null;
+  completed_by?: string | null;
+  settlement_ref?: string | null;
+  buyer_wallet_address?: string | null;
   listing?: EnergyListing;
 }
 

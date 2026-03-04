@@ -17,6 +17,8 @@ export default function NewListingPage() {
   const [evidenceImage, setEvidenceImage] = useState<string | null>(null);
   const [locationStatus, setLocationStatus] = useState("Fetching location...");
   const [loading, setLoading] = useState(false);
+  const [subsidyStatus, setSubsidyStatus] = useState<"none" | "requested" | "approved" | "rejected">("none");
+  const [subsidyNote, setSubsidyNote] = useState("");
   const router = useRouter();
 
   const aiPrice = defaultPrices[type] + (Math.random() * 0.4 - 0.2);
@@ -37,8 +39,37 @@ export default function NewListingPage() {
     );
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        const d = await res.json();
+        if (!active) return;
+        const value = d?.user?.subsidy_status;
+        if (["none", "requested", "approved", "rejected"].includes(value)) {
+          setSubsidyStatus(value);
+          if (value === "approved") {
+            setSubsidyNote("Subsidy approved. You can create listings now.");
+          }
+        }
+      } catch {
+      }
+    };
+    void load();
+    const id = setInterval(load, 6000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, []);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (subsidyStatus !== "approved") {
+      alert("Subsidy approval required before creating listings.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/energy/list", {
@@ -68,6 +99,22 @@ export default function NewListingPage() {
     }
   }
 
+  async function requestSubsidy() {
+    setSubsidyNote("");
+    try {
+      const res = await fetch("/api/subsidy/request", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubsidyNote(data.error ?? "Failed to submit subsidy request.");
+        return;
+      }
+      setSubsidyStatus("requested");
+      setSubsidyNote(data.message ?? "Request submitted.");
+    } catch {
+      setSubsidyNote("Failed to submit subsidy request.");
+    }
+  }
+
   function onImageSelect(file: File | undefined) {
     if (!file) return;
     const reader = new FileReader();
@@ -91,6 +138,16 @@ export default function NewListingPage() {
         onSubmit={handleSubmit}
         className="space-y-4 rounded-xl border border-yellow-200 bg-white p-6 shadow-sm"
       >
+        {subsidyStatus !== "approved" && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-semibold">Subsidy approval required before listing.</p>
+            <p className="mt-1">Current status: <span className="uppercase">{subsidyStatus}</span></p>
+            <button type="button" onClick={requestSubsidy} className="mt-2 rounded-md border border-amber-400 px-3 py-1.5 text-xs font-semibold">
+              Request Subsidy
+            </button>
+            {subsidyNote && <p className="mt-2 text-xs">{subsidyNote}</p>}
+          </div>
+        )}
         <div>
           <label className="block text-sm font-medium">Energy Type</label>
           <select
