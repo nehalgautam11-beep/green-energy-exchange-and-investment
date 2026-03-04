@@ -1,30 +1,6 @@
-type MongoClientType = {
-  db: (name: string) => {
-    collection: (name: string) => {
-      find: (filter?: Record<string, unknown>, opts?: { projection?: Record<string, 0 | 1> }) => {
-        sort: (sort: Record<string, 1 | -1>) => {
-          limit: (n: number) => {
-            toArray: () => Promise<unknown[]>;
-          };
-        };
-      };
-      findOne: (
-        filter?: Record<string, unknown>,
-        opts?: { projection?: Record<string, 0 | 1> }
-      ) => Promise<unknown | null>;
-      insertOne: (doc: Record<string, unknown>) => Promise<{ acknowledged: boolean; insertedId: unknown }>;
-      updateOne: (
-        filter: Record<string, unknown>,
-        update: Record<string, unknown>,
-        opts?: { upsert?: boolean }
-      ) => Promise<{ acknowledged: boolean; matchedCount: number; modifiedCount: number; upsertedId?: unknown }>;
-    };
-  };
-  connect: () => Promise<MongoClientType>;
-};
+import { MongoClient, ObjectId } from "mongodb";
 
-let clientPromise: Promise<MongoClientType> | null = null;
-let ObjectIdCtor: { new (id: string): unknown } | null = null;
+let clientPromise: Promise<MongoClient> | null = null;
 
 function getMongoUri() {
   return process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017";
@@ -34,23 +10,10 @@ function getMongoDbName() {
   return process.env.MONGODB_DB ?? "green_energy_exchange";
 }
 
-async function loadMongo() {
-  // Dynamic import keeps this file loadable even before dependency install.
-  const mod = (await (new Function("m", "return import(m)"))("mongodb")) as {
-    MongoClient: new (uri: string) => MongoClientType;
-    ObjectId: { new (id: string): unknown };
-  };
-  ObjectIdCtor = mod.ObjectId;
-  return mod;
-}
-
 async function getClient() {
   if (!clientPromise) {
-    clientPromise = (async () => {
-      const { MongoClient } = await loadMongo();
-      const client = new MongoClient(getMongoUri());
-      return client.connect();
-    })();
+    const client = new MongoClient(getMongoUri());
+    clientPromise = client.connect();
   }
   return clientPromise;
 }
@@ -63,9 +26,9 @@ function toMongoValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(toMongoValue);
   if (!isPlainObject(value)) return value;
 
-  if ("$oid" in value && typeof value.$oid === "string" && ObjectIdCtor) {
+  if ("$oid" in value && typeof value.$oid === "string") {
     try {
-      return new ObjectIdCtor(value.$oid);
+      return new ObjectId(value.$oid);
     } catch {
       return value.$oid;
     }
@@ -80,10 +43,8 @@ function fromMongoValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(fromMongoValue);
   if (!isPlainObject(value)) return value;
 
-  const asAny = value as { _bsontype?: string; toHexString?: () => string; toString?: () => string };
-  if (asAny._bsontype === "ObjectId") {
-    const oid = asAny.toHexString ? asAny.toHexString() : asAny.toString?.() ?? "";
-    return { $oid: oid };
+  if (value instanceof ObjectId) {
+    return { $oid: value.toHexString() };
   }
 
   const out: Record<string, unknown> = {};
