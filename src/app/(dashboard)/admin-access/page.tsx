@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAppStore } from "@/stores/useAppStore";
 
 export default function AdminAccessPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [nextPath, setNextPath] = useState("/admin");
   const router = useRouter();
-  const params = useSearchParams();
   const setRole = useAppStore((s) => s.setRole);
 
-  const next = params.get("next") || "/admin";
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const fromQuery = new URLSearchParams(window.location.search).get("next");
+    setNextPath(fromQuery || "/admin");
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,7 +37,7 @@ export default function AdminAccessPage() {
       }
 
       setRole("admin");
-      router.push(next);
+      router.push(nextPath);
       router.refresh();
     } catch {
       setError("Failed to verify password");
